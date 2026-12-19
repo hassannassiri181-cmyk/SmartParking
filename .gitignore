@@ -1,0 +1,11 @@
+target/
+web/node_modules/
+data/
+.env
+*.log
+*.png
+.idea/
+.settings/
+.project
+.classpath
+*.local

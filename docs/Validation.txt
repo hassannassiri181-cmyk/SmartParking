@@ -1,0 +1,13 @@
+SmartParking 1.0 – essais locaux
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.598 s -- in ma.parking.StoreTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0
+P01 Casablanca : 14/24 disponibles
+P02 Rabat : 11/18 disponibles
+P03 Marrakech : 17/30 disponibles
+
+Réservations HTTP [200, 409]
+Interface, droits, alerte et export OK
+P04 : perte et reprise OK
+Valeurs RMI prises à un instant de la simulation. Les disponibilités varient.
+Environnement testé : Linux, OpenJDK 21, Maven 3.9.9, H2 et Chromium.
+À vérifier sur le poste cible : lancement .cmd, publication GitHub et profil MySQL.

@@ -1,0 +1,23 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+hide footbox
+participant Agent
+participant Gateway
+participant Store
+participant Navigateur
+Agent -> Gateway : TCP HELLO
+Gateway -> Store : enregistrer le site
+Gateway --> Agent : masque des véhicules
+loop tant que l’agent fonctionne
+ Agent ->> Gateway : UDP état complet
+ Gateway -> Store : actualiser le dernier contact
+ Agent -> Gateway : TCP IN ou OUT
+ Gateway -> Store : vérifier et traiter
+ Gateway --> Agent : état confirmé
+end
+... silence supérieur au délai ...
+Store -> Store : expire()
+Navigateur -> Store : GET /api/state via Api
+Store --> Navigateur : site hors ligne
+@enduml

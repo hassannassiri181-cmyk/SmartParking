@@ -1,0 +1,25 @@
+@startuml
+left to right direction
+skinparam monochrome true
+skinparam shadowing false
+actor Conducteur
+actor Administrateur
+actor "Agent Java" as A
+rectangle SmartParking {
+ (Consulter les disponibilités) as Lire
+ (Réserver ou annuler) as R
+ (Confirmer son arrivée et libérer) as L
+ (Régler le seuil) as S
+ (Exporter le journal) as J
+ (Signaler un mouvement) as M
+ (Publier les états) as E
+}
+Administrateur --|> Conducteur
+Conducteur --> Lire
+Conducteur --> R
+Conducteur --> L
+Administrateur --> S
+Administrateur --> J
+A --> M
+A --> E
+@enduml

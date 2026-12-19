@@ -1,0 +1,50 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+hide empty members
+class Agent {
+  id, city, n
+  volatile sensors
+  simulate()
+  publish()
+}
+class Gateway {
+  workers
+  listen()
+  receive()
+}
+interface Directory {
+  summary()
+}
+class Api {
+  login()
+  state()
+  booking()
+  threshold()
+  csv()
+}
+class Store {
+  sites, active
+  tcp()
+  udp()
+  action()
+  expire()
+  snapshot()
+}
+class Site {
+  id, city
+  cars, last, online
+}
+class Booking {
+  site, spot
+  owner, phase
+}
+class JdbcTemplate
+Agent ..> Gateway : TCP / UDP
+Gateway --> Store
+Gateway ..> Directory : publie
+Api --> Store
+Store *-- "0..*" Site
+Store *-- "0..*" Booking
+Store --> JdbcTemplate
+@enduml

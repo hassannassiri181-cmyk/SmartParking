@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS bookings (
+ site VARCHAR(32), spot INT, owner_name VARCHAR(32) NOT NULL,
+ phase VARCHAR(20) NOT NULL, started BIGINT NOT NULL,
+ PRIMARY KEY (site,spot)
+);
+CREATE TABLE IF NOT EXISTS journal (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY, instant_ms BIGINT NOT NULL,
+ site VARCHAR(32), details VARCHAR(180)
+);

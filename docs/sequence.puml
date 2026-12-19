@@ -1,0 +1,26 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+hide footbox
+actor Hassan
+actor Sara
+participant Api
+participant Store
+database SQL
+Hassan -> Api : réserver P01, place 01
+Api -> Store : action(hassan, P01, 0, reserve)
+activate Store
+Sara -> Api : réserver la même place
+Api ->> Store : deuxième appel en attente du verrou
+Store -> SQL : insérer réservation et événement
+SQL --> Store : transaction validée
+Store -> Store : mettre à jour active
+Store --> Api : succès
+deactivate Store
+Api --> Hassan : HTTP 200
+activate Store
+Store -> Store : relire la place sous verrou
+Store --> Api : conflit
+deactivate Store
+Api --> Sara : HTTP 409
+@enduml
