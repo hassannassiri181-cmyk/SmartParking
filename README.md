@@ -81,3 +81,9 @@ gh repo create SmartParking --private --source=. --remote=origin --push
 ```
 
 Le rapport et les diagrammes UML modifiables sont dans docs/. Le cahier des charges demande un trinôme ou quadrinôme. Confirmer une dérogation avant de présenter seul.
+
+## Interface V2
+
+La vue d’ensemble propose une sélection de la première place libre avec confirmation. Le filtre à droite de la légende masque les places indisponibles. La lune et le soleil basculent entre les thèmes. Les préférences permettent aussi de réduire les animations. Ces réglages restent locaux au navigateur. Le journal se filtre par ville.
+
+Les captures du rapport initial correspondent à la première version. Pour utiliser la nouvelle interface après clonage, compiler avec Maven puis lancer Demarrer.cmd. Si la version initiale fonctionne déjà, la petite archive de mise à jour contient un lanceur séparé et le dossier interface-v2 à placer à côté du lanceur initial. Les deux versions utilisent les mêmes données et ne doivent pas fonctionner simultanément.

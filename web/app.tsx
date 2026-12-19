@@ -1,7 +1,19 @@
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  SquareParking,
+  Moon,
+  Sun,
+  Eye,
+  EyeOff,
+  ParkingSquare,
+  ChevronRight,
+  SlidersHorizontal,
+  Clock3,
+  X,
+  LockKeyhole,
+  Ticket,
+  Zap,
+  Map as MapIcon,
   LayoutGrid,
   CalendarDays,
   Activity,
@@ -18,6 +30,7 @@ import {
   Check,
 } from "lucide-react";
 import "./style.css";
+import { Scene } from "./scene";
 type Site = {
   id: string;
   city: string;
@@ -50,12 +63,56 @@ const icons = [LayoutGrid, CalendarDays, Activity];
 const time = (t: number) => (t ? new Date(t).toLocaleTimeString("fr-FR") : "—");
 const pad = (i: number) => String(i + 1).padStart(2, "0");
 const brand = (
-  <h2 className="brand">
-    <SquareParking size={32} />
-    SmartParking
-  </h2>
+  <div className="brand">
+    <span>P</span>SmartParking
+  </div>
 );
+function useOption(key: string, initial = false) {
+  const [value, change] = useState(() =>
+    localStorage.getItem("sp." + key) === null
+      ? initial
+      : localStorage.getItem("sp." + key) === "1",
+  );
+  return [
+    value,
+    () => {
+      localStorage.setItem("sp." + key, value ? "0" : "1");
+      change(!value);
+    },
+  ] as const;
+}
 function App() {
+  const [dark, toggleDark] = useOption("dark"),
+    [reduced, toggleReduce] = useOption(
+      "reduced",
+      matchMedia("(prefers-reduced-motion: reduce)").matches,
+    ),
+    [show, toggleShow] = useState(false),
+    [onlyFree, toggleFree] = useState(false),
+    [journalSite, filterJournal] = useState(""),
+    [busy, wait] = useState(false);
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    document.documentElement.dataset.motion = reduced ? "off" : "on";
+  }, [dark, reduced]);
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (e.key === "Escape") prompt(undefined);
+    }
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
+  const theme = (
+    <button
+      type="button"
+      className="icon"
+      title={dark ? "Mode clair" : "Mode sombre"}
+      aria-label={dark ? "Mode clair" : "Mode sombre"}
+      onClick={toggleDark}
+    >
+      {dark ? <Sun /> : <Moon />}
+    </button>
+  );
   const [data, set] = useState<Data>(),
     [page, go] = useState(0),
     [query, search] = useState(""),
@@ -109,55 +166,103 @@ function App() {
     return () => clearTimeout(t);
   }, [message]);
   async function post(path: string, body: unknown, ok = "") {
+    if (busy) return;
+    wait(true);
     try {
       await api(path, body);
       tell(ok);
       if (path === "logout") {
         set(undefined);
         go(0);
+        search("");
+        choose("all");
+        select("");
+        filterJournal("");
+        toggleShow(false);
+        toggleFree(false);
         prompt(undefined);
       }
     } catch (e) {
       tell((e as Error).message);
     }
     await refresh();
+    wait(false);
   }
   if (loading) return <main>Connexion au serveur…</main>;
   if (!data)
     return (
       <div className="login">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            post("login", Object.fromEntries(new FormData(e.currentTarget)));
-          }}
-        >
+        <section className="welcome">
           {brand}
-          <h1>Connexion</h1>
-          <p>Accédez aux parkings et à vos réservations.</p>
-          <label>
-            Identifiant
-            <input
-              required
-              autoComplete="username"
-              name="user"
-              placeholder="Votre compte"
-            />
-          </label>
-          <label>
-            Mot de passe
-            <input
-              required
-              autoComplete="current-password"
-              type="password"
-              name="password"
-            />
-          </label>
-          <button className="primary">
-            Se connecter <ArrowRight size={18} />
-          </button>
-          <strong>{message}</strong>
-        </form>
+          <div className="intro">
+            <h1>
+              Votre place,
+              <br />
+              en un instant.
+            </h1>
+            <p>
+              Consultez les disponibilités en direct et réservez votre place
+              avant de partir.
+            </p>
+          </div>
+          <Scene />
+        </section>
+        <div className="entry">
+          {theme}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              post("login", Object.fromEntries(new FormData(e.currentTarget)));
+            }}
+          >
+            <div className="mark">
+              <ParkingSquare size={32} />
+            </div>
+            <h1>Bienvenue</h1>
+            <p>Connectez-vous à votre espace SmartParking.</p>
+            <label>
+              Identifiant
+              <div className="field">
+                <UserRound />
+                <input
+                  required
+                  autoComplete="username"
+                  name="user"
+                  placeholder="Votre identifiant"
+                />
+              </div>
+            </label>
+            <label>
+              Mot de passe
+              <div className="field">
+                <LockKeyhole />
+                <input
+                  required
+                  autoComplete="current-password"
+                  type={show ? "text" : "password"}
+                  name="password"
+                  placeholder="Votre mot de passe"
+                />
+                <button
+                  type="button"
+                  className="icon"
+                  aria-label={
+                    show
+                      ? "Masquer le mot de passe"
+                      : "Afficher le mot de passe"
+                  }
+                  onClick={() => toggleShow(!show)}
+                >
+                  {show ? <EyeOff /> : <Eye />}
+                </button>
+              </div>
+            </label>
+            <button className="primary" disabled={busy}>
+              Se connecter <ArrowRight />
+            </button>
+            <strong role="alert">{message}</strong>
+          </form>
+        </div>
       </div>
     );
   const { user, sites, bookings, events, threshold } = data,
@@ -179,103 +284,156 @@ function App() {
       "Réservation mise à jour.",
     );
   }
+  const capacity = online.reduce((n, s) => n + s.spots.length, 0);
+  const alerts = sites.filter((s) => !s.online || s.alert || !s.free);
+  const nav = (i: number) => {
+    go(i);
+    window.scrollTo(0, 0);
+  };
+  const selectedSite = sites.find((s) => s.id === pick?.site);
+  const canBook =
+    pick && selectedSite?.online && selectedSite.spots[pick.spot] === "free";
   return (
     <>
       <aside>
-        {brand}
-        <small>ESPACE DE GESTION</small>
-        {pages.map((p, i) => {
-          const Icon = icons[i];
-          return (
-            <button
-              key={p}
-              onClick={() => go(i)}
-              className={page === i ? "active" : ""}
-            >
-              <Icon size={18} />
-              {p}
-            </button>
-          );
-        })}
-        <footer>
-          <p>
-            <UserRound size={17} />
-            {user} · {admin ? "Admin" : "Utilisateur"}
-          </p>
-          <button onClick={() => post("logout", {})}>
-            <LogOut size={17} />
-            Déconnexion
+        <div className="navwrap">
+          <button className="home" aria-label="Accueil" onClick={() => nav(0)}>
+            {brand}
           </button>
-        </footer>
+          <nav>
+            {pages.map((p, i) => {
+              const Icon = icons[i];
+              return (
+                <button
+                  key={p}
+                  className={page === i ? "active" : ""}
+                  onClick={() => nav(i)}
+                >
+                  <Icon />
+                  <span>{p}</span>
+                  {i === 1 && bookings.length > 0 && <em>{bookings.length}</em>}
+                </button>
+              );
+            })}
+          </nav>
+          <div className="prefs">
+            {theme}
+            <button
+              className={"icon " + (page === 3 ? "active" : "")}
+              title="Préférences"
+              aria-label="Préférences"
+              onClick={() => nav(3)}
+            >
+              <Settings2 />
+            </button>
+            <button className="account" onClick={() => nav(3)}>
+              <span className="avatar">{user[0].toUpperCase()}</span>
+              <b>{user}</b>
+            </button>
+            <button
+              className="icon"
+              aria-label="Déconnexion"
+              title="Déconnexion"
+              onClick={() => post("logout", {})}
+            >
+              <LogOut />
+            </button>
+          </div>
+        </div>
       </aside>
-      <main>
-        <header>
-          <h1>{pages[page]}</h1>
-          <span className="live">
-            <Radio size={16} /> {online.length} / {sites.length} agents actifs
-          </span>
-        </header>
-        {sites
-          .filter((s) => !s.online || s.alert || !s.free)
-          .map((s) => (
-            <div className="warning" key={s.id}>
-              <TriangleAlert size={17} />
-              {s.city} ·{" "}
-              {!s.online
-                ? "Agent inactif"
-                : !s.free
-                  ? "Parking complet"
-                  : "Seuil atteint · " + s.rate + " %"}
+      <main key={page}>
+        {page === 0 ? (
+          <section className="hero">
+            <Scene />
+            <div className="copy">
+              <div className="live">
+                <i />
+                {online.length} / {sites.length} agents actifs
+              </div>
+              <h1>Vue d’ensemble</h1>
+              <div className="metrics">
+                {["Places libres", "Occupées", "Réservées"].map((label, i) => (
+                  <div key={label}>
+                    <span>{label}</span>
+                    <b>
+                      {[sum("free"), sum("occupied"), sum("reserved")][i]}
+                      {!i && <small> / {capacity}</small>}
+                    </b>
+                  </div>
+                ))}
+              </div>
             </div>
-          ))}
+          </section>
+        ) : (
+          <header className="title">
+            <h1>{pages[page] ?? "Préférences"}</h1>
+            <span className="tag">
+              <Radio />
+              {online.length} sites actifs
+            </span>
+          </header>
+        )}
+        {alerts.map((s) => (
+          <div className="warning" key={s.id}>
+            <TriangleAlert />
+            {s.city} ·{" "}
+            {!s.online
+              ? "Agent inactif"
+              : !s.free
+                ? "Parking complet"
+                : "Seuil atteint · " + s.rate + " %"}
+          </div>
+        ))}
         {page === 0 && (
-          <>
-            <section className="metrics">
-              {["Places libres", "Places occupées", "Réservées"].map((k, i) => (
-                <article key={k}>
-                  <span>{k}</span>
-                  <b>{[sum("free"), sum("occupied"), sum("reserved")][i]}</b>
-                  <i />
-                </article>
-              ))}
-            </section>
-            <div className="tools">
-              <label>
-                <Search size={18} />
+          <section className="grid">
+            <section className="locations">
+              <header>
+                <h2>
+                  Parkings <small>{visible.length}</small>
+                </h2>
+                <SlidersHorizontal />
+              </header>
+              <div className="field">
+                <Search />
                 <input
-                  value={query}
+                  type="search"
+                  aria-label="Rechercher"
                   placeholder="Ville ou identifiant"
+                  value={query}
                   onChange={(e) => search(e.target.value)}
                 />
-              </label>
-              <select
-                aria-label="Filtrer"
-                value={filter}
-                onChange={(e) => choose(e.target.value)}
-              >
-                <option value="all">Tous les parkings</option>
-                <option value="free">Places disponibles</option>
-                <option value="off">Hors ligne</option>
-              </select>
-            </div>
-            <section className="grid">
+              </div>
+              <div className="filters">
+                {["Tous", "Disponibles", "Hors ligne"].map((f, i) => {
+                  let id = ["all", "free", "off"][i];
+                  return (
+                    <button
+                      key={id}
+                      aria-pressed={id === filter}
+                      onClick={() => choose(id)}
+                    >
+                      {f}
+                    </button>
+                  );
+                })}
+              </div>
               <div className="sites">
-                {visible.map((s) => (
+                {visible.map((s, i) => (
                   <button
                     className={site === s ? "chosen" : ""}
                     key={s.id}
                     onClick={() => select(s.id)}
                   >
-                    <div>
-                      <b>{s.city}</b>
-                      <small>{s.id}</small>
-                    </div>
-                    <div>
-                      {s.online
-                        ? s.free + " libres sur " + s.spots.length
-                        : "Hors ligne"}
-                      <strong>{s.rate} %</strong>
-                    </div>
+                    <header>
+                      <span className={"pin c" + (sites.indexOf(s) % 3)}>
+                        <MapPin />
+                      </span>
+                      <div>
+                        <b>{s.city}</b>
+                        <small>{s.id}</small>
+                      </div>
+                      <ChevronRight />
+                    </header>
                     <div className="bar">
                       <i style={{ width: s.rate + "%" }} />
                       <em
@@ -284,77 +442,166 @@ function App() {
                         }}
                       />
                     </div>
+                    <header>
+                      <span>
+                        {s.online
+                          ? s.free + " libres sur " + s.spots.length
+                          : "Hors ligne"}
+                      </span>
+                      <span title="Occupation physique">{s.rate} %</span>
+                    </header>
                   </button>
                 ))}
               </div>
-              {site ? (
-                <article className="map">
-                  <header>
-                    <h2>
-                      <MapPin size={20} />
-                      {site.city}
-                    </h2>
-                    <small>
-                      {site.id} · UDP {time(site.udp)}
-                    </small>
-                  </header>
-                  <p>
-                    {site.online
-                      ? "Sélectionnez une place libre pour la réserver."
-                      : "Dernier état connu à " + time(site.last)}
-                  </p>
-                  <div className="legend">
-                    <span>Libre</span>
-                    <span>Occupée</span>
-                    <span>Réservée</span>
-                  </div>
-                  <div className="plan">
-                    {site.spots.map((v, i) => (
-                      <button
-                        key={i}
-                        title={"Place " + pad(i)}
-                        className={v}
-                        disabled={!site.online || v !== "free"}
-                        onClick={() => prompt({ site: site.id, spot: i })}
-                      >
-                        {v === "occupied" || v === "arrived" ? (
-                          <CarFront size={20} />
-                        ) : v === "reserved" ? (
-                          <Check size={16} />
-                        ) : null}
-                        {pad(i)}
-                      </button>
-                    ))}
-                  </div>
-                </article>
-              ) : (
-                <article>Aucun parking correspondant.</article>
+              {!visible.length && (
+                <button
+                  className="soft"
+                  onClick={() => {
+                    search("");
+                    choose("all");
+                  }}
+                >
+                  Réinitialiser les filtres
+                </button>
               )}
             </section>
-            <p>
-              Totaux des sites actifs · Le taux d’occupation exclut les
-              réservations en attente.
-            </p>
-          </>
+            {site ? (
+              <article className="map" key={site.id}>
+                <header>
+                  <div>
+                    <h2>
+                      {site.city} <small>{site.id}</small>
+                    </h2>
+                    <p className="last">
+                      <Clock3 />
+                      {site.online
+                        ? "Dernier signal UDP " + time(site.udp)
+                        : "Hors ligne depuis le dernier signal à " +
+                          time(site.last)}
+                    </p>
+                  </div>
+                  <button
+                    className="primary"
+                    disabled={!site.online || !site.free}
+                    onClick={() =>
+                      prompt({
+                        site: site.id,
+                        spot: site.spots.indexOf("free"),
+                      })
+                    }
+                  >
+                    <Zap />
+                    Première place libre
+                  </button>
+                </header>
+                <div className="legend">
+                  <span>Libre ({site.free})</span>
+                  <span>Occupée ({site.occupied})</span>
+                  <span>Réservée ({site.reserved})</span>
+                  <button
+                    className={"icon " + (onlyFree ? "active" : "")}
+                    aria-pressed={onlyFree}
+                    title="Afficher uniquement les places libres"
+                    aria-label="Afficher uniquement les places libres"
+                    onClick={() => toggleFree(!onlyFree)}
+                  >
+                    <SlidersHorizontal />
+                  </button>
+                </div>
+                <div className={"plan " + (onlyFree ? "only" : "")}>
+                  {site.spots.map((v, i) => (
+                    <React.Fragment key={i}>
+                      {!onlyFree && i > 0 && i % 12 === 0 && (
+                        <div className="lane">
+                          <ArrowRight />
+                        </div>
+                      )}
+                      {(!onlyFree || v === "free") && (
+                        <button
+                          className={v}
+                          disabled={!site.online || v !== "free"}
+                          title={"Place " + pad(i)}
+                          aria-label={
+                            "Place " +
+                            pad(i) +
+                            (v === "free"
+                              ? " libre"
+                              : v === "reserved"
+                                ? " réservée"
+                                : " occupée")
+                          }
+                          onClick={() => prompt({ site: site.id, spot: i })}
+                        >
+                          {v === "free" ? null : v === "reserved" ? (
+                            <Ticket />
+                          ) : (
+                            <CarFront />
+                          )}
+                          {pad(i)}
+                        </button>
+                      )}
+                    </React.Fragment>
+                  ))}
+                </div>
+                <p className="hint">
+                  {!site.online
+                    ? "Réservations suspendues."
+                    : !site.free
+                      ? "Aucune place disponible."
+                      : onlyFree
+                        ? "Seules les places libres sont affichées."
+                        : "Sélectionnez une place libre pour la réserver."}
+                </p>
+              </article>
+            ) : (
+              <article className="empty">
+                <MapIcon />
+                <h2>Aucun parking trouvé</h2>
+                <p>Essayez une autre ville ou modifiez le filtre.</p>
+              </article>
+            )}
+          </section>
         )}
         {page === 1 && (
           <article>
-            <h2>{admin ? "Toutes les réservations" : "Mes réservations"}</h2>
-            {!bookings.length && <p>Aucune réservation en cours.</p>}
+            <header>
+              <h2>{admin ? "Toutes les réservations" : "Mes réservations"}</h2>
+              <button className="soft" onClick={() => nav(0)}>
+                Trouver une place <ArrowRight />
+              </button>
+            </header>
+            {!bookings.length && (
+              <div className="empty">
+                <CalendarDays />
+                <h2>Aucune réservation en cours</h2>
+                <p>Choisissez une place depuis la vue d’ensemble.</p>
+              </div>
+            )}
             {bookings.map((b) => (
-              <div className="row" key={b.site + b.spot}>
+              <div className="row" key={b.site + ":" + b.spot}>
+                <span className="pin">
+                  <Ticket />
+                </span>
                 <div>
                   <b>
-                    {b.site} · Place {pad(b.spot)}
+                    {sites.find((s) => s.id === b.site)?.city ?? b.site} · Place{" "}
+                    {pad(b.spot)}
                   </b>
                   <p>
-                    {b.owner} · {new Date(b.started).toLocaleString("fr-FR")}
+                    {b.site} · {b.owner} ·{" "}
+                    {new Date(b.started).toLocaleString("fr-FR")}
                   </p>
                 </div>
+                <small>
+                  {b.phase === "reserved" ? "Réservée" : "Sur place"}
+                </small>
                 {b.phase === "reserved" ? (
                   <>
-                    <button onClick={() => action(b, "cancel")}>Annuler</button>
+                    <button disabled={busy} onClick={() => action(b, "cancel")}>
+                      Annuler
+                    </button>
                     <button
+                      disabled={busy}
                       className="primary"
                       onClick={() => action(b, "arrive")}
                     >
@@ -363,6 +610,7 @@ function App() {
                   </>
                 ) : (
                   <button
+                    disabled={busy}
                     className="primary"
                     onClick={() => action(b, "release")}
                   >
@@ -388,12 +636,11 @@ function App() {
                 }}
               >
                 <label>
-                  <Settings2 size={18} />
-                  Seuil (%)
+                  Seuil d’alerte (%){" "}
                   <input
+                    type="number"
                     key={threshold}
                     name="value"
-                    type="number"
                     min="1"
                     max="100"
                     required
@@ -401,36 +648,113 @@ function App() {
                   />
                 </label>
                 <button className="primary">Appliquer</button>
-                <a href="/api/history.csv">
-                  <Download size={17} />
+                <a className="soft" href="/api/history.csv">
+                  <Download />
                   Exporter en CSV
                 </a>
               </form>
             )}
             <article>
-              <h2>Derniers événements</h2>
-              {events.map((e, i) => (
-                <div className="row" key={i}>
-                  <small>{new Date(e.time).toLocaleString("fr-FR")}</small>
-                  <b>{e.site}</b>
-                  <span>{e.message}</span>
-                </div>
-              ))}
+              <header>
+                <h2>Derniers événements</h2>
+                <select
+                  aria-label="Filtrer le journal"
+                  value={journalSite}
+                  onChange={(e) => filterJournal(e.target.value)}
+                >
+                  <option value="">Tous les sites</option>
+                  {sites.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.city}
+                    </option>
+                  ))}
+                </select>
+              </header>
+              {!events.some((e) => !journalSite || e.site === journalSite) && (
+                <p>Aucun événement récent pour cette sélection.</p>
+              )}
+              {events
+                .filter((e) => !journalSite || e.site === journalSite)
+                .map((e, i) => (
+                  <div className="row event" key={i}>
+                    <small>{e.site}</small>
+                    <b>{e.message}</b>
+                    <span>{new Date(e.time).toLocaleString("fr-FR")}</span>
+                  </div>
+                ))}
             </article>
           </>
         )}
+        {page === 3 && (
+          <article className="options">
+            <h2>
+              {user} · {admin ? "Administrateur" : "Utilisateur"}
+            </h2>
+            <p>Ces préférences sont enregistrées dans ce navigateur.</p>
+            <div className="row">
+              <Moon />
+              <b>Mode sombre</b>
+              <button className="soft" aria-pressed={dark} onClick={toggleDark}>
+                {dark ? "Activé" : "Désactivé"}
+              </button>
+            </div>
+            <div className="row">
+              <Activity />
+              <b>Réduire les animations</b>
+              <button
+                aria-pressed={reduced}
+                className="soft"
+                onClick={toggleReduce}
+              >
+                {reduced ? "Activé" : "Désactivé"}
+              </button>
+            </div>
+            <div className="row">
+              <LogOut />
+              <button onClick={() => post("logout", {})}>Déconnexion</button>
+            </div>
+          </article>
+        )}
       </main>
       {pick && (
-        <div className="modal">
+        <dialog
+          className="modal"
+          ref={(d) => {
+            if (d && !d.open) d.showModal();
+          }}
+          onCancel={() => prompt(undefined)}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) prompt(undefined);
+          }}
+        >
           <article>
+            <header>
+              <span className="pin">
+                <Ticket />
+              </span>
+              <button
+                aria-label="Fermer"
+                className="icon"
+                onClick={() => prompt(undefined)}
+              >
+                <X />
+              </button>
+            </header>
             <h2>
-              {pick.site} · Place {pad(pick.spot)}
+              {selectedSite?.city ?? pick.site} · Place {pad(pick.spot)}
             </h2>
-            <p>Réserver cette place avec le compte {user} ?</p>
-            <div className="tools">
-              <button onClick={() => prompt(undefined)}>Retour</button>
+            <p>
+              {canBook
+                ? "Confirmer la réservation avec le compte " + user + " ?"
+                : "Cette place n’est plus disponible."}
+            </p>
+            <header>
+              <button className="soft" onClick={() => prompt(undefined)}>
+                Retour
+              </button>
               <button
                 className="primary"
+                disabled={!canBook || busy}
                 onClick={() => {
                   post(
                     "booking",
@@ -440,13 +764,18 @@ function App() {
                   prompt(undefined);
                 }}
               >
+                <Check />
                 Réserver
               </button>
-            </div>
+            </header>
           </article>
+        </dialog>
+      )}
+      {message && (
+        <div role="status" className="toast">
+          {message}
         </div>
       )}
-      {message && <div className="toast">{message}</div>}
     </>
   );
 }

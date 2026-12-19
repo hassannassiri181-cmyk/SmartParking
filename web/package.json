@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "build": "tsc --noEmit --jsx react-jsx --target ES2020 --moduleResolution node --esModuleInterop --strict app.tsx && esbuild app.tsx --bundle --minify --outfile=../src/main/resources/static/app.js"
+    "build": "tsc --noEmit --jsx react-jsx --target ES2020 --moduleResolution node --esModuleInterop --strict app.tsx && esbuild app.tsx --bundle --external:/manrope.woff2 --minify --outfile=../src/main/resources/static/app.js"
   },
   "keywords": [],
   "author": "",
