@@ -1,5 +1,11 @@
 # SmartParking
 
+[![Lancer SmartParking](https://img.shields.io/badge/Lancer_SmartParking-FFB31A?style=for-the-badge&logo=googlechrome&logoColor=black)](https://smartparking-casa.sheerbrioche16.chatgpt.site)
+
+[Ouvrir la démonstration en ligne](https://smartparking-casa.sheerbrioche16.chatgpt.site) sur téléphone ou ordinateur, sans installation. Cliquez sur **Trouver une place** pour consulter les parkings simulés de Casablanca, Rabat et Marrakech. La réservation demande une connexion avec ChatGPT.
+
+La démonstration Web possède sa propre base de données. Pour tester les threads Java, les sockets TCP et UDP et le client RMI, utilisez le projet local décrit ci-dessous.
+
 Projet pédagogique de programmation réseau et multithreading, 2026–2027. La version de démonstration s’exécute sur un PC. Trois parkings fictifs représentent Casablanca, Rabat et Marrakech. La base H2 enregistre les réservations et le journal dans data/. L’interface React compilée se trouve dans le JAR.
 
 ## Démarrage sous Windows
@@ -68,7 +74,7 @@ python smoke.py
 
 Le script démarre une base temporaire et écrit trois captures et smoke.log à la racine. Ne pas utiliser avec un profil pointant sur une vraie base. Il suppose les ports libres. Le tirage des véhicules est aléatoire. Si une voiture prend la place entre la lecture et le test, relancer sur une base temporaire.
 
-## GitHub privé
+## Créer une copie privée sur GitHub (facultatif)
 
 Le script facultatif Publier-Prive.ps1 utilise Git et GitHub CLI (gh). Il ouvre la connexion Web si nécessaire, initialise le dossier Git si besoin et crée un nouveau dépôt privé SmartParking sur le compte actif. Vérifier le compte avec `gh auth status` avant de lancer `.\Publier-Prive.ps1`. Le script s’arrête si un dépôt distant est déjà configuré. Il ne force aucune mise à jour. En cas de restriction PowerShell, utiliser Git Bash ou le terminal avec les commandes suivantes dans le dossier extrait.
 
